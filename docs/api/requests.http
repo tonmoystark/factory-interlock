@@ -1,0 +1,113 @@
+@baseUrl = http://localhost:3000
+@junction = JUNCTION_A
+
+### 1. List All Junctions
+GET {{baseUrl}}/api/junctions
+
+### 2. Create New Junction (JUNCTION_B)
+POST {{baseUrl}}/api/junctions
+Content-Type: application/json
+
+{
+  "code": "JUNCTION_B",
+  "name": "Junction B - Loading Dock"
+}
+
+### 3. Get Single Junction Snapshot
+GET {{baseUrl}}/api/junctions/{{junction}}
+
+### 4. Vehicle Arrived — Truck (NORTH_SOUTH)
+POST {{baseUrl}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt_http_truck_1",
+  "junction_id": "{{junction}}",
+  "event_type": "VEHICLE_ARRIVED",
+  "vehicle_id": "TRK-101",
+  "vehicle_type": "TRUCK",
+  "direction": "NORTH_SOUTH",
+  "sequence_no": 1,
+  "timestamp": "2026-12-07T09:15:00.000Z"
+}
+
+### 5. Replay Duplicate event_id (Idempotency Check -> duplicate_ignored)
+POST {{baseUrl}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt_http_truck_1",
+  "junction_id": "{{junction}}",
+  "event_type": "VEHICLE_ARRIVED",
+  "vehicle_id": "TRK-101",
+  "vehicle_type": "TRUCK",
+  "direction": "NORTH_SOUTH",
+  "sequence_no": 1,
+  "timestamp": "2026-12-07T09:15:00.000Z"
+}
+
+### 6. Emergency Vehicle Arrival (EAST_WEST)
+POST {{baseUrl}}/api/telemetry/events
+Content-Type: application/json
+
+{
+  "event_id": "evt_http_emg_1",
+  "junction_id": "{{junction}}",
+  "event_type": "VEHICLE_ARRIVED",
+  "vehicle_id": "AMB-001",
+  "vehicle_type": "EMERGENCY",
+  "direction": "EAST_WEST",
+  "sequence_no": 1,
+  "timestamp": "2026-12-07T09:15:10.000Z"
+}
+
+### 7. Manual Green Request (NORTH_SOUTH, 60s TTL)
+POST {{baseUrl}}/api/junctions/{{junction}}/commands
+Content-Type: application/json
+
+{
+  "command": "MANUAL_GREEN_REQUEST",
+  "direction": "NORTH_SOUTH",
+  "operator_id": "OP-01",
+  "ttl_seconds": 60
+}
+
+### 8. Return to Automatic
+POST {{baseUrl}}/api/junctions/{{junction}}/commands
+Content-Type: application/json
+
+{
+  "command": "RETURN_TO_AUTOMATIC",
+  "operator_id": "OP-01"
+}
+
+### 9. Simulate PLC OFFLINE (Triggers DEGRADED + Desired != Actual Divergence)
+POST {{baseUrl}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "simulator_mode": "OFFLINE"
+}
+
+### 10. Restore PLC to AUTO_ACK
+POST {{baseUrl}}/api/controller/ack
+Content-Type: application/json
+
+{
+  "junction_id": "{{junction}}",
+  "simulator_mode": "AUTO_ACK",
+  "delay_ms": 150
+}
+
+### 11. Reset Degraded Mode
+POST {{baseUrl}}/api/junctions/{{junction}}/commands
+Content-Type: application/json
+
+{
+  "command": "RESET_DEGRADED",
+  "operator_id": "OP-01"
+}
+
+### 12. Filterable Audit History (PHASE_TRANSITION)
+GET {{baseUrl}}/api/junctions/{{junction}}/history?eventType=PHASE_TRANSITION&limit=50

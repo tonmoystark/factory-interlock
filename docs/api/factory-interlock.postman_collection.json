@@ -1,0 +1,435 @@
+{
+  "info": {
+    "_postman_id": "a6f7d2b4-4b4e-4b3a-9d6a-7e3f1c2a9101",
+    "name": "Factory Floor Traffic & Bay Interlock System",
+    "description": "Complete API collection for the Factory Floor Traffic & Bay Interlock System (REST + SSE + PLC Simulator + Filterable Audit History).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "junctionCode",
+      "value": "JUNCTION_A"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Junction Management",
+      "item": [
+        {
+          "name": "List All Junctions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions"]
+            }
+          }
+        },
+        {
+          "name": "Create New Junction (JUNCTION_B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"JUNCTION_B\",\n  \"name\": \"Junction B - Loading Dock\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions"]
+            }
+          }
+        },
+        {
+          "name": "Get Single Junction Snapshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}"]
+            }
+          }
+        },
+        {
+          "name": "Subscribe Live SSE Stream",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "text/event-stream" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/stream",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "stream"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Telemetry Ingestion",
+      "item": [
+        {
+          "name": "Vehicle Arrived — Truck (NORTH_SOUTH)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_truck_ns_001\",\n  \"junction_id\": \"{{junctionCode}}\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"vehicle_id\": \"TRK-101\",\n  \"vehicle_type\": \"TRUCK\",\n  \"direction\": \"NORTH_SOUTH\",\n  \"sequence_no\": 1,\n  \"timestamp\": \"2026-12-07T09:15:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        },
+        {
+          "name": "Vehicle Arrived — Forklift (EAST_WEST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_fork_ew_001\",\n  \"junction_id\": \"{{junctionCode}}\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"vehicle_id\": \"FRK-201\",\n  \"vehicle_type\": \"FORKLIFT\",\n  \"direction\": \"EAST_WEST\",\n  \"sequence_no\": 1,\n  \"timestamp\": \"2026-12-07T09:15:10.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        },
+        {
+          "name": "Vehicle Arrived — EMERGENCY (EAST_WEST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_emg_ew_001\",\n  \"junction_id\": \"{{junctionCode}}\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"vehicle_id\": \"AMB-001\",\n  \"vehicle_type\": \"EMERGENCY\",\n  \"direction\": \"EAST_WEST\",\n  \"sequence_no\": 1,\n  \"timestamp\": \"2026-12-07T09:15:20.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        },
+        {
+          "name": "Vehicle Cleared — EMERGENCY (EAST_WEST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_emg_ew_002\",\n  \"junction_id\": \"{{junctionCode}}\",\n  \"event_type\": \"VEHICLE_CLEARED\",\n  \"vehicle_id\": \"AMB-001\",\n  \"vehicle_type\": \"EMERGENCY\",\n  \"direction\": \"EAST_WEST\",\n  \"sequence_no\": 2,\n  \"timestamp\": \"2026-12-07T09:15:35.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        },
+        {
+          "name": "Edge Case — Duplicate event_id (Idempotency)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_truck_ns_001\",\n  \"junction_id\": \"{{junctionCode}}\",\n  \"event_type\": \"VEHICLE_ARRIVED\",\n  \"vehicle_id\": \"TRK-101\",\n  \"vehicle_type\": \"TRUCK\",\n  \"direction\": \"NORTH_SOUTH\",\n  \"sequence_no\": 1,\n  \"timestamp\": \"2026-12-07T09:15:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        },
+        {
+          "name": "Edge Case — Out-of-Order seq=2 Cleared Before seq=1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"evt_ooo_clear_001\",\n  \"junction_id\": \"{{junctionCode}}\",\n  \"event_type\": \"VEHICLE_CLEARED\",\n  \"vehicle_id\": \"FRK-OOO-9\",\n  \"vehicle_type\": \"FORKLIFT\",\n  \"direction\": \"NORTH_SOUTH\",\n  \"sequence_no\": 2,\n  \"timestamp\": \"2026-12-07T09:16:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        },
+        {
+          "name": "Edge Case — Malformed Payload (Expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"\",\n  \"sequence_no\": -1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/telemetry/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "telemetry", "events"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Operator Commands",
+      "item": [
+        {
+          "name": "Manual Green Request (EAST_WEST, 60s TTL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"MANUAL_GREEN_REQUEST\",\n  \"direction\": \"EAST_WEST\",\n  \"operator_id\": \"OP-01\",\n  \"ttl_seconds\": 60\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/commands",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "commands"]
+            }
+          }
+        },
+        {
+          "name": "Return To Automatic",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"RETURN_TO_AUTOMATIC\",\n  \"operator_id\": \"OP-01\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/commands",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "commands"]
+            }
+          }
+        },
+        {
+          "name": "Reset Degraded Mode",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"RESET_DEGRADED\",\n  \"operator_id\": \"OP-01\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/commands",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "commands"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. PLC Controller Simulation & ACK",
+      "item": [
+        {
+          "name": "Set Simulator Mode — AUTO_ACK",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"junction_id\": \"{{junctionCode}}\",\n  \"simulator_mode\": \"AUTO_ACK\",\n  \"delay_ms\": 150\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/controller/ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "controller", "ack"]
+            }
+          }
+        },
+        {
+          "name": "Set Simulator Mode — DELAYED_ACK (7500ms)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"junction_id\": \"{{junctionCode}}\",\n  \"simulator_mode\": \"DELAYED_ACK\",\n  \"delay_ms\": 7500\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/controller/ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "controller", "ack"]
+            }
+          }
+        },
+        {
+          "name": "Set Simulator Mode — NACK",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"junction_id\": \"{{junctionCode}}\",\n  \"simulator_mode\": \"NACK\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/controller/ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "controller", "ack"]
+            }
+          }
+        },
+        {
+          "name": "Set Simulator Mode — OFFLINE (Immediate DEGRADED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"junction_id\": \"{{junctionCode}}\",\n  \"simulator_mode\": \"OFFLINE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/controller/ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "controller", "ack"]
+            }
+          }
+        },
+        {
+          "name": "Direct PLC Response — Manual ACK",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"junction_id\": \"{{junctionCode}}\",\n  \"status\": \"ACK\",\n  \"actual_ns_signal\": \"GREEN\",\n  \"actual_ew_signal\": \"RED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/controller/ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "controller", "ack"]
+            }
+          }
+        },
+        {
+          "name": "Direct PLC Response — Inject NACK Fault",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"junction_id\": \"{{junctionCode}}\",\n  \"status\": \"NACK\",\n  \"reason\": \"Manual fault injection via API collection\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/controller/ack",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "controller", "ack"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Filterable Audit History",
+      "item": [
+        {
+          "name": "Get Recent Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/history?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "history"],
+              "query": [{ "key": "limit", "value": "50" }]
+            }
+          }
+        },
+        {
+          "name": "Filter by PHASE_TRANSITION",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/history?eventType=PHASE_TRANSITION&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "history"],
+              "query": [
+                { "key": "eventType", "value": "PHASE_TRANSITION" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by Mode = EMERGENCY & Direction = EAST_WEST",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/junctions/{{junctionCode}}/history?mode=EMERGENCY&direction=EAST_WEST&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "junctions", "{{junctionCode}}", "history"],
+              "query": [
+                { "key": "mode", "value": "EMERGENCY" },
+                { "key": "direction", "value": "EAST_WEST" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
