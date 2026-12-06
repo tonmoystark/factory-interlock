@@ -176,7 +176,7 @@ $$\text{Score}(d) = (Q_d \times 10) + P_d + (W_d \times 0.5) + S_d$$
 
 ## 6. AI / Tool Usage
 
-An AI coding assistant (**Deepseek, Google Gemini**) was used as an engineering pair throughout development for:
+An AI coding assistant (**Deepseek, Antigravity ,Google Gemini**) was used as an engineering pair throughout development for:
 - Reviewing architectural plans against the assessment specification and catching subtle concurrency/state-machine edge cases (transactional OCC rollback, `step.waitForEvent` race prevention, mid-clearance emergency reversal, and `ALL_RED` empty-queue deadlock).
 - Scaffolding Prisma 7 (`@prisma/adapter-pg`), Inngest v4 typed event workflows, Next.js 16 Route Handlers, `shadcn/ui` (`base-vega`) Operator Console components, and the Postman/HTTP API collection.
 - Writing the 16-case Vitest domain test suite and `scripts/verify-backend.ts` live E2E verification harness, then diagnosing real runtime issues surfaced during live testing (Neon cold-start `P2028` pool timeouts, remote DB RTT vs. ACK timeout, and 7-way burst contention).
