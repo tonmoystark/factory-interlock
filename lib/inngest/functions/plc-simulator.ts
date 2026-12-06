@@ -24,8 +24,10 @@ export const plcSimulatorWorker = inngest.createFunction(
     const { junctionId, commandId, desiredNsSignal, desiredEwSignal } =
       event.data;
 
-    const config = await step.run("load-simulator-config", async () => {
-      const junction = await prisma.junction.findUnique({
+    // Single step for fast-path modes (AUTO_ACK / NACK / OFFLINE) avoids extra
+    // Inngest + remote PostgreSQL round-trips; DELAYED_ACK uses durable step.sleep.
+    const fastResult = await step.run("simulate-plc-response", async () => {
+      const config = await prisma.junction.findUnique({
         where: { id: junctionId },
         select: {
           simulatorMode: true,
@@ -33,26 +35,26 @@ export const plcSimulatorWorker = inngest.createFunction(
           controllerStatus: true,
         },
       });
-      return junction;
-    });
 
-    if (!config) {
-      return { status: "JUNCTION_NOT_FOUND" };
-    }
+      if (!config) {
+        return { mode: "NOT_FOUND" as const };
+      }
 
-    if (
-      config.simulatorMode === "OFFLINE" ||
-      config.controllerStatus === "OFFLINE"
-    ) {
-      return {
-        status: "OFFLINE_DROPPED",
-        commandId,
-      };
-    }
+      if (
+        config.simulatorMode === "OFFLINE" ||
+        config.controllerStatus === "OFFLINE"
+      ) {
+        return { mode: "OFFLINE_DROPPED" as const, commandId };
+      }
 
-    if (config.simulatorMode === "NACK") {
-      return step.run("send-simulated-nack", async () => {
-        // Brief simulated PLC wire latency ensures waitForEvent is active
+      if (config.simulatorMode === "DELAYED_ACK") {
+        return {
+          mode: "NEEDS_DELAYED_SLEEP" as const,
+          sleepMs: Math.max(7500, config.simulatorDelayMs),
+        };
+      }
+
+      if (config.simulatorMode === "NACK") {
         await delay(150);
         const res = await handleControllerAck({
           junctionIdOrCode: junctionId,
@@ -60,13 +62,31 @@ export const plcSimulatorWorker = inngest.createFunction(
           status: "NACK",
           reason: "Simulated PLC rejected command (NACK mode)",
         });
-        return { status: res.outcome, commandId };
-      });
-    }
+        return { mode: "NACK_SENT" as const, outcome: res.outcome, commandId };
+      }
 
-    if (config.simulatorMode === "DELAYED_ACK") {
-      const sleepMs = Math.max(3500, config.simulatorDelayMs);
-      await step.sleep("simulated-delayed-ack-wait", sleepMs);
+      // Default: AUTO_ACK
+      const ackDelayMs = Math.max(150, config.simulatorDelayMs);
+      if (ackDelayMs >= 1000) {
+        return {
+          mode: "NEEDS_DELAYED_SLEEP" as const,
+          sleepMs: ackDelayMs,
+        };
+      }
+
+      await delay(ackDelayMs);
+      const res = await handleControllerAck({
+        junctionIdOrCode: junctionId,
+        commandId,
+        status: "ACK",
+        actualNsSignal: desiredNsSignal,
+        actualEwSignal: desiredEwSignal,
+      });
+      return { mode: "ACK_SENT" as const, outcome: res.outcome, commandId };
+    });
+
+    if (fastResult.mode === "NEEDS_DELAYED_SLEEP") {
+      await step.sleep("simulated-delayed-ack-wait", fastResult.sleepMs);
 
       return step.run("send-simulated-delayed-ack", async () => {
         const res = await handleControllerAck({
@@ -80,24 +100,6 @@ export const plcSimulatorWorker = inngest.createFunction(
       });
     }
 
-    // Default: AUTO_ACK
-    const ackDelayMs = Math.max(150, config.simulatorDelayMs);
-    if (ackDelayMs >= 1000) {
-      await step.sleep("simulated-ack-wait", ackDelayMs);
-    }
-
-    return step.run("send-simulated-ack", async () => {
-      if (ackDelayMs < 1000) {
-        await delay(ackDelayMs);
-      }
-      const res = await handleControllerAck({
-        junctionIdOrCode: junctionId,
-        commandId,
-        status: "ACK",
-        actualNsSignal: desiredNsSignal,
-        actualEwSignal: desiredEwSignal,
-      });
-      return { status: res.outcome, commandId };
-    });
+    return fastResult;
   }
 );

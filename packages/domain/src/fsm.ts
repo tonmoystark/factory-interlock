@@ -48,6 +48,7 @@ export function createJunctionFsm(
         on: {
           GRANT_NS: "NS_GREEN",
           GRANT_EW: "EW_GREEN",
+          RETURN_IDLE: "ALL_RED_IDLE",
           TRIGGER_FAIL_SAFE: "FAIL_SAFE_RED",
         },
       },
@@ -67,6 +68,7 @@ export function createJunctionFsm(
         on: {
           GRANT_NS: "NS_GREEN",
           GRANT_EW: "EW_GREEN",
+          RETURN_IDLE: "ALL_RED_IDLE",
           TRIGGER_FAIL_SAFE: "FAIL_SAFE_RED",
         },
       },

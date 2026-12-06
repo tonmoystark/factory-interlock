@@ -144,6 +144,15 @@ describe("Junction FSM (@marianmeres/fsm)", () => {
     expect(result.signals).toEqual(phaseToSignals("NS_GREEN"));
   });
 
+  it("allows returning cleanly to ALL_RED_IDLE if queues empty during ALL_RED clearance", () => {
+    const nsIdle = transitionPhase("NS_ALL_RED", "RETURN_IDLE");
+    expect(nsIdle.to).toBe("ALL_RED_IDLE");
+    expect(nsIdle.signals).toEqual({ ns: "RED", ew: "RED" });
+
+    const ewIdle = transitionPhase("EW_ALL_RED", "RETURN_IDLE");
+    expect(ewIdle.to).toBe("ALL_RED_IDLE");
+  });
+
   it("supports emergency fail-safe from any state and explicit recovery to ALL_RED_IDLE", () => {
     const failed = transitionPhase("NS_GREEN", "TRIGGER_FAIL_SAFE");
     expect(failed.to).toBe("FAIL_SAFE_RED");

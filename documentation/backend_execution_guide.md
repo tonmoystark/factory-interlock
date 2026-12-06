@@ -1,6 +1,5 @@
 # Backend Execution Guide: Factory Floor Traffic & Bay Interlock System
 
-**Target Timeframe:** ~3.5–4 Hours (leaving 1.5–2 Hours for Frontend Dashboard + README/API Docs)  
 **Stack:** Next.js 16 (App Router) • TypeScript • `@marianmeres/fsm` • Inngest • PostgreSQL + Prisma 7.10.1 (`@prisma/adapter-pg`) • Zod • SSE
 
 ---
@@ -54,7 +53,7 @@ app/
 
 ---
 
-## Phase 0: Remaining Dependencies, Environment & Migration (15 mins)
+## Phase 0: Remaining Dependencies, Environment & Migration
 
 > **Already Installed:** `prisma@7.10.1`, `@prisma/client@7.10.1`, `@prisma/adapter-pg@7.10.1`, `pg`, `@types/pg`, `dotenv`, `tsx`.
 
@@ -95,7 +94,7 @@ INNGEST_DEV=1
 
 ---
 
-## Phase 1: Pure TypeScript Domain Engine (`packages/domain/src/`) (45 mins)
+## Phase 1: Pure TypeScript Domain Engine (`packages/domain/src/`)
 
 **Golden Rule:** Zero imports from `next`, `prisma`, `pg`, or `inngest` inside `packages/domain/`.
 
@@ -163,7 +162,7 @@ Write Vitest tests covering:
 
 ---
 
-## Phase 2: Prisma 7 Singleton, Transactional OCC, Event Bus & Controller ACK Service (`lib/`) (40 mins)
+## Phase 2: Prisma 7 Singleton, Transactional OCC, Event Bus & Controller ACK Service (`lib/`)
 
 ### 2.1 `lib/prisma.ts` (Prisma 7 + `PrismaPg` Adapter)
 ```ts
@@ -229,7 +228,7 @@ Create `handleControllerAck(input)` used by both the simulated PLC worker and `P
 
 ---
 
-## Phase 3: Durable State Orchestration with Inngest (`lib/inngest/`) (50 mins)
+## Phase 3: Durable State Orchestration with Inngest (`lib/inngest/`)
 
 ### 3.1 `lib/inngest/client.ts`
 Initialize `new Inngest({ id: 'factory-interlock-system' })` with typed events:
@@ -314,7 +313,7 @@ Serve `[junctionStateMachine, plcSimulatorWorker, manualExpiryWorker, starvation
 
 ---
 
-## Phase 4: Next.js REST API & SSE Route Handlers (`app/api/`) (60 mins)
+## Phase 4: Next.js REST API & SSE Route Handlers (`app/api/`)
 
 ### 4.1 `POST /api/telemetry/events` (`app/api/telemetry/events/route.ts`)
 1. Validate payload with Zod (`event_id`, `junction_id`, `event_type`, `vehicle_id`, `vehicle_type`, `direction`, `sequence_no: z.number().int().nonnegative()`, `timestamp`). Return `400` on invalid input.
@@ -440,7 +439,7 @@ export async function GET(
 
 ---
 
-## Phase 5: Startup Crash Recovery Hook (`instrumentation.ts`) (15 mins)
+## Phase 5: Startup Crash Recovery Hook (`instrumentation.ts`)
 
 Create `instrumentation.ts` at the **project root** (native in Next.js 16 — no `next.config.ts` flag required):
 - Inside `export async function register()` when `process.env.NEXT_RUNTIME === 'nodejs'`:
@@ -462,7 +461,7 @@ Verify all 6 scenarios via `curl` or your API collection before starting the Ope
 
 ---
 
-## Phase 7: Required Submission Deliverables (20 mins)
+## Phase 7: Required Submission Deliverables
 
 Before wrapping up, prepare the remaining assessment artifacts:
 1. **API Collection / Docs:** Export a Postman/Bruno collection or runnable `scripts/verify-api.http` / `curl` script covering every endpoint and all 6 verification scenarios.

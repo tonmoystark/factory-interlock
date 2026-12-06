@@ -68,7 +68,7 @@ export async function POST(req: Request) {
           const nextDelay =
             payload.delay_ms ??
             (payload.simulator_mode === "DELAYED_ACK"
-              ? 4000
+              ? 7500
               : payload.simulator_mode === "AUTO_ACK"
                 ? 150
                 : current.simulatorDelayMs);
@@ -188,7 +188,7 @@ export async function POST(req: Request) {
     }
 
     if (payload.status === "DELAYED_ACK") {
-      const delayMs = payload.delay_ms ?? 4000;
+      const delayMs = payload.delay_ms ?? 7500;
       const { junction } = await updateJunctionWithRetry(
         payload.junction_id,
         async (tx, current) => {

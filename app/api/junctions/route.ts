@@ -111,7 +111,9 @@ export async function POST(req: Request) {
       });
 
       return created;
-    });
+    },
+    { maxWait: 15_000, timeout: 20_000 }
+  );
 
     return Response.json({ junction }, { status: 201 });
   } catch (err) {

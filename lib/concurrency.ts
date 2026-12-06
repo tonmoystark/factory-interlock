@@ -62,7 +62,7 @@ function isRetryablePrismaError(err: unknown): boolean {
   if (err instanceof OptimisticLockError) return true;
   if (
     err instanceof Prisma.PrismaClientKnownRequestError &&
-    err.code === "P2034"
+    (err.code === "P2034" || err.code === "P2028")
   ) {
     return true;
   }
@@ -82,6 +82,41 @@ function sleep(ms: number): Promise<void> {
  * `mutator` (VehiclePresence, TelemetryEvent, ControllerCommand, AuditLog) before
  * retrying with bounded exponential jitter.
  */
+const globalForLocks = globalThis as unknown as {
+  junctionLocks?: Map<string, Promise<void>>;
+};
+
+function getLockMap(): Map<string, Promise<void>> {
+  if (!globalForLocks.junctionLocks) {
+    globalForLocks.junctionLocks = new Map();
+  }
+  return globalForLocks.junctionLocks;
+}
+
+async function withPerJunctionLock<T>(
+  key: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const locks = getLockMap();
+  const previous = locks.get(key) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.then(() => current);
+  locks.set(key, tail);
+
+  await previous;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (locks.get(key) === tail) {
+      locks.delete(key);
+    }
+  }
+}
+
 export async function updateJunctionWithRetry<TResult>(
   idOrCode: string,
   mutator: (
@@ -90,9 +125,10 @@ export async function updateJunctionWithRetry<TResult>(
   ) => Promise<JunctionMutationResult<TResult>>,
   options: UpdateJunctionOptions = {}
 ): Promise<{ junction: JunctionWithVehicles; result: TResult }> {
-  const maxRetries = options.maxRetries ?? 5;
+  const maxRetries = options.maxRetries ?? 10;
 
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+  return withPerJunctionLock(idOrCode, async () => {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const outcome = await prisma.$transaction(
         async (tx) => {
@@ -159,8 +195,8 @@ export async function updateJunctionWithRetry<TResult>(
           return { junction: updated, result, mutated: true };
         },
         {
-          maxWait: 5000,
-          timeout: 10000,
+          maxWait: 15_000,
+          timeout: 20_000,
         }
       );
 
@@ -186,4 +222,5 @@ export async function updateJunctionWithRetry<TResult>(
   throw new Error(
     `Failed to update junction ${idOrCode} after ${maxRetries} OCC retry attempts`
   );
+  });
 }

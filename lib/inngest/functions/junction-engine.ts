@@ -84,7 +84,7 @@ export const junctionStateMachine = inngest.createFunction(
         ),
         step.waitForEvent(`wait-ack-${label}`, {
           event: controllerAckReceivedEvent,
-          timeout: "3s",
+          timeout: "6s",
           if: `async.data.commandId == "${cmd.commandId}"`,
         }),
       ]);
@@ -107,7 +107,7 @@ export const junctionStateMachine = inngest.createFunction(
           commandId: cmd.commandId,
           controllerStatus: "TIMEOUT",
           degradedReason: "CONTROLLER_ACK_TIMEOUT",
-          auditReason: `Controller ACK timed out (>3s) for command ${cmd.commandId} during ${label}`,
+          auditReason: `Controller ACK timed out (>6s) for command ${cmd.commandId} during ${label}`,
         });
 
         return { ok: false, reason: "CONTROLLER_ACK_TIMEOUT" };
@@ -490,8 +490,38 @@ export const junctionStateMachine = inngest.createFunction(
             }
 
             if (decision.action !== "GRANT_GREEN") {
+              const idle = transitionPhase(current.currentPhase, "RETURN_IDLE");
+              const manualCleanup =
+                "manualExpired" in decision && decision.manualExpired
+                  ? {
+                      mode: "AUTOMATIC" as const,
+                      manualDirection: null,
+                      manualExpiresAt: null,
+                    }
+                  : {};
+
+              await tx.auditLog.create({
+                data: {
+                  junctionId: current.id,
+                  eventType: "PHASE_TRANSITION",
+                  direction: null,
+                  mode: manualCleanup.mode ?? current.mode,
+                  desiredState: { ns: "RED", ew: "RED" },
+                  actualState: {
+                    ns: current.actualNsSignal,
+                    ew: current.actualEwSignal,
+                  },
+                  reason: `${idle.from} -> ${idle.to} (${decision.reason})`,
+                },
+              });
+
               return {
-                skipUpdate: true,
+                updates: {
+                  ...manualCleanup,
+                  currentPhase: idle.to,
+                  phaseStartedAt: now,
+                  targetDirection: null,
+                },
                 result: { granted: false, reason: decision.reason },
               };
             }

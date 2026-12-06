@@ -31,6 +31,7 @@ export type FsmAction =
   | "CLEAR_NS_ALL_RED"
   | "CLEAR_EW_YELLOW"
   | "CLEAR_EW_ALL_RED"
+  | "RETURN_IDLE"
   | "TRIGGER_FAIL_SAFE"
   | "RECOVER_IDLE";
 
