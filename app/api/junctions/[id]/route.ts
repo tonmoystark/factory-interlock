@@ -22,7 +22,10 @@ export async function GET(
       take: 10,
     });
 
-    return Response.json({ junction, recentCommands }, { status: 200 });
+    return Response.json(
+      { junction, recentCommands },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     console.error("[GET /api/junctions/[id]] Unexpected error:", err);
     return Response.json(

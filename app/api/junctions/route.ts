@@ -27,7 +27,10 @@ export async function GET() {
       },
     });
 
-    return Response.json({ junctions }, { status: 200 });
+    return Response.json(
+      { junctions },
+      { status: 200, headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     console.error("[GET /api/junctions] Unexpected error:", err);
     return Response.json(

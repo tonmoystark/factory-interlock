@@ -167,7 +167,7 @@ export async function POST(req: Request) {
 
     // Mode B: Direct PLC Command Response (ACK / NACK / OFFLINE / DELAYED_ACK)
     if (payload.status === "OFFLINE") {
-      await updateJunctionWithRetry(payload.junction_id, async (_tx) => ({
+      await updateJunctionWithRetry(payload.junction_id, async () => ({
         updates: { simulatorMode: "OFFLINE" },
         result: null,
       }));

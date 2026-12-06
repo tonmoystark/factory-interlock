@@ -65,7 +65,7 @@ export async function GET(
         count: logs.length,
         logs,
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
     console.error("[GET /api/junctions/[id]/history] Unexpected error:", err);
