@@ -1,0 +1,193 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum JunctionMode {
+  AUTOMATIC
+  MANUAL
+  EMERGENCY
+  DEGRADED
+}
+
+enum Direction {
+  NORTH_SOUTH
+  EAST_WEST
+}
+
+enum SignalColor {
+  RED
+  YELLOW
+  GREEN
+}
+
+enum SignalPhase {
+  ALL_RED_IDLE
+  NS_GREEN
+  NS_YELLOW
+  NS_ALL_RED
+  EW_GREEN
+  EW_YELLOW
+  EW_ALL_RED
+  FAIL_SAFE_RED
+}
+
+enum SimulatorMode {
+  AUTO_ACK
+  DELAYED_ACK
+  NACK
+  OFFLINE
+}
+
+enum ControllerStatus {
+  ONLINE
+  OFFLINE
+  TIMEOUT
+}
+
+enum VehicleType {
+  EMERGENCY
+  TRUCK
+  FORKLIFT
+  EMPLOYEE_VEHICLE
+}
+
+enum TelemetryEventType {
+  VEHICLE_ARRIVED
+  VEHICLE_CLEARED
+}
+
+enum CommandAckStatus {
+  PENDING
+  ACK
+  NACK
+  TIMEOUT
+}
+
+model Junction {
+  id   String       @id @default(cuid())
+  code String       @unique // e.g., "JUNCTION_A", "JUNCTION_B"
+  name String // e.g., "Junction A - Main Bay"
+  mode JunctionMode @default(AUTOMATIC)
+
+  // Desired vs Actual Signal State (Hard Safety Invariant #4)
+  currentPhase    SignalPhase @default(ALL_RED_IDLE)
+  phaseStartedAt  DateTime    @default(now())
+  desiredNsSignal SignalColor @default(RED)
+  desiredEwSignal SignalColor @default(RED)
+  actualNsSignal  SignalColor @default(RED)
+  actualEwSignal  SignalColor @default(RED)
+
+  // Queue & Deterministic Scheduling State
+  nsQueueCount  Int      @default(0)
+  ewQueueCount  Int      @default(0)
+  nsLastGreenAt DateTime @default(now())
+  ewLastGreenAt DateTime @default(now())
+
+  // Active Preemption & Override Metadata
+  targetDirection    Direction? // Direction currently transitioning or holding GREEN
+  emergencyDirection Direction? // Set when an EMERGENCY vehicle requires preemption
+  manualDirection    Direction? // Set during MANUAL_GREEN_REQUEST
+  manualExpiresAt    DateTime? // Auto-expiration timestamp for MANUAL mode
+
+  // Controller Health, Simulator Config & Command Tracking
+  controllerStatus ControllerStatus @default(ONLINE)
+  simulatorMode    SimulatorMode    @default(AUTO_ACK)
+  simulatorDelayMs Int              @default(150)
+  pendingCommandId String?          @unique
+  degradedReason   String?
+
+  // Optimistic Concurrency Control (OCC)
+  version Int @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  telemetryEvents    TelemetryEvent[]
+  vehicleStates      VehiclePresence[]
+  controllerCommands ControllerCommand[]
+  auditLogs          AuditLog[]
+}
+
+// Tracks per-vehicle state at a junction to safely resolve out-of-order sequence_no events
+model VehiclePresence {
+  id             String      @id @default(cuid())
+  junctionId     String
+  junction       Junction    @relation(fields: [junctionId], references: [id], onDelete: Cascade)
+  vehicleId      String
+  vehicleType    VehicleType
+  direction      Direction
+  isPresent      Boolean     @default(true)
+  lastSequenceNo Int
+  arrivedAt      DateTime?
+  clearedAt      DateTime?
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([junctionId, vehicleId])
+  @@index([junctionId, direction, isPresent])
+}
+
+// Immutable log of raw telemetry events with strict eventId deduplication
+model TelemetryEvent {
+  id          String             @id @default(cuid())
+  eventId     String             @unique // Idempotency deduplication key
+  junctionId  String
+  junction    Junction           @relation(fields: [junctionId], references: [id], onDelete: Cascade)
+  eventType   TelemetryEventType
+  vehicleId   String
+  vehicleType VehicleType
+  direction   Direction
+  sequenceNo  Int
+  timestamp   DateTime
+  applied     Boolean            @default(true) // False if ignored due to stale out-of-order sequenceNo
+  createdAt   DateTime           @default(now())
+
+  @@index([junctionId, createdAt])
+  @@index([junctionId, vehicleId, sequenceNo])
+}
+
+// Tracks commands sent to the simulated PLC/Signal Controller
+model ControllerCommand {
+  id              String           @id @default(cuid())
+  junctionId      String
+  junction        Junction         @relation(fields: [junctionId], references: [id], onDelete: Cascade)
+  desiredNsSignal SignalColor
+  desiredEwSignal SignalColor
+  actualNsSignal  SignalColor?
+  actualEwSignal  SignalColor?
+  status          CommandAckStatus @default(PENDING)
+  reason          String
+  dispatchedAt    DateTime         @default(now())
+  respondedAt     DateTime?
+
+  @@index([junctionId, status])
+}
+
+// Immutable Audit Trail for safety compliance, debugging, and dashboard filtering
+model AuditLog {
+  id           String       @id @default(cuid())
+  junctionId   String
+  junction     Junction     @relation(fields: [junctionId], references: [id], onDelete: Cascade)
+  eventType    String // e.g., PHASE_TRANSITION, TELEMETRY_INGESTED, MANUAL_OVERRIDE, EMERGENCY_PREEMPT, CONTROLLER_ACK, FAIL_SAFE_TRIGGERED
+  direction    Direction?
+  mode         JunctionMode
+  desiredState Json // { "ns": "GREEN", "ew": "RED" }
+  actualState  Json // { "ns": "RED", "ew": "RED" }
+  reason       String
+  metadata     Json?
+  createdAt    DateTime     @default(now())
+
+  @@index([junctionId, createdAt])
+  @@index([junctionId, eventType])
+  @@index([junctionId, direction])
+  @@index([junctionId, mode])
+}
